@@ -878,6 +878,29 @@
   .staged-edit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
                       gap: 10px; margin-top: 10px; padding-top: 10px;
                       border-top: 1px dashed var(--gray-200); }
+  /* MULTI-BOOKMAKER LINES (2026-11-21) */
+  .mbk-activator { padding: 6px 10px; border: 1px dashed var(--blue); border-radius: 6px; background: transparent;
+                   color: var(--blue); font-size: 12px; font-weight: 600; cursor: pointer; font-family: var(--font-body); text-align: center; }
+  .mbk-activator:hover { background: var(--blue-lt); }
+  .mbk-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(70px, 0.8fr) 30px; gap: 8px; align-items: center; }
+  .mbk-row input, .mbk-row select { width: 100%; min-width: 0; box-sizing: border-box; }
+  .mbk-head span { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.6px; text-transform: uppercase; color: var(--gray-400); }
+  .mbk-pay { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--green); }
+  .mbk-rm { height: 28px; border: 1px solid var(--red-md); background: var(--red-lt); color: var(--red); border-radius: 6px; cursor: pointer; padding: 0; }
+  .mbk-rm:disabled { opacity: 0.35; cursor: not-allowed; }
+  .mbk-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+  .mbk-tot { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--gray-200); font-size: 12px; font-weight: 700; }
+  .mbk-chip { display: inline-block; margin: 2px 6px 2px 0; padding: 2px 9px; border-radius: 10px; background: rgba(100,210,255,0.14);
+              border: 1px solid rgba(100,210,255,0.4); color: #9EE2FF; font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; }
+  @media (max-width: 640px) {
+    .mbk-head { display: none; }
+    .mbk-row { grid-template-columns: repeat(3, minmax(0, 1fr)) 40px; }
+    .mbk-row:not(.mbk-tot) { padding: 8px; border: 1px solid var(--gray-200); border-radius: 10px; }
+    .mbk-row .mbk-book { grid-column: 1 / span 3; grid-row: 1; }
+    .mbk-row .mbk-rm { grid-column: 4; grid-row: 1; height: 36px; }
+    .mbk-row .mbk-pay { grid-column: 1 / -1; }
+    .mbk-tot { grid-template-columns: 1fr 1fr; }
+  }
   .staged-tipster-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 12px;
                          border-radius: 20px; border: 1.5px solid; font-family: var(--font-display);
                          font-weight: 800; font-size: 12px; cursor: pointer; transition: all 0.12s; }
@@ -4560,7 +4583,10 @@ function renderBetsTable(bets, showSettle = false, sortable = false, readOnly = 
       </div>` : ''
 
     // ── analysis (notes)
-    const analysisHtml = b.notes
+    const _mbk = mbkFeedSplit(b.notes)   // MULTI-BOOKMAKER LINES (2026-11-21)
+    const analysisHtml = _mbk
+      ? `${_mbk.rest ? `<div class="feed-analysis"><span class="feed-analysis-label">Analysis:</span>${escapeHtml(_mbk.rest)}</div>` : ''}<div class="feed-analysis mbk-feed"><span class="feed-analysis-label">Bookmakers · avg @ ${Number(b.odds).toFixed(2)}</span>${_mbk.lines.map(l => `<span class="mbk-chip">${escapeHtml(l.book || '?')} · ${mbkTrim(l.units, 2)}u @ ${l.odds != null ? l.odds.toFixed(2) : '?'}</span>`).join('')}</div>`
+      : b.notes
       ? `<div class="feed-analysis"><span class="feed-analysis-label">Analysis:</span>${escapeHtml(b.notes)}</div>`
       : ''
 
@@ -8186,7 +8212,7 @@ function renderStagedCard(b) {
             <button class="leg-rm" title="Remove leg" onclick="removeStagedLeg(${b.id}, ${idx})">✕</button>
           </div>
         `).join('')}
-        <div class="staged-edit-field" id="staged-total-odds-wrap-${b.id}" style="margin-top:10px;">
+        <div class="staged-edit-field" id="staged-total-odds-wrap-${b.id}" style="margin-top:10px;${parseBookLines(b.bookmaker) ? ' display:none;' : ''}">
           <label>Total parlay odds${allLegsFilled ? ' (auto)' : ''}</label>
           <input type="number" step="0.01" min="1.01"
                  id="staged-total-odds-${b.id}"
@@ -8217,7 +8243,8 @@ function renderStagedCard(b) {
   // updateStagedMatchPart recombines them back into match_name.
   const _mparts = splitMatchName(b.match_name)
   // Bookmaker can hold one or two books stored as "Book A + Book B".
-  const _bkParts = splitBookmakers(b.bookmaker)
+  const _bkL0 = parseBookLines(b.bookmaker)   // MULTI-BOOKMAKER LINES (2026-11-21)
+  const _bkParts = _bkL0 ? { book1: (_bkL0[0] || {}).book || '', book2: (_bkL0[1] || {}).book || '' } : splitBookmakers(b.bookmaker)
   const bookmaker1Opts = optEmpty + optList(BOOKMAKERS,        _bkParts.book1)
   const bookmaker2Opts = optEmpty + optList(BOOKMAKERS,        _bkParts.book2)
 
@@ -8268,6 +8295,25 @@ function renderStagedCard(b) {
           ? `<span class="hint ${b.stake_cop == null ? 'hint-edited' : ''}">imported ${escapeHtml(String(Number(b.stake_amount).toLocaleString('es-CO')))} ${escapeHtml(b.stake_currency)}${b.stake_cop == null ? ' — set an FX rate in Import settings or type the COP amount' : ''}</span>`
           : ''}
       </div>`
+  // MULTI-BOOKMAKER LINES (2026-11-21): one line by default (as always); the
+  // "+ Multi-bookmaker" button swaps it for the per-bookmaker table.
+  const _mbkLines = isTracking ? null : _bkL0
+  const moneyLineHtml = _mbkLines ? mbkBoxHtml(b, _mbkLines, isPar) : `
+        ${oddsField}
+        ${unitsField}
+        ${stakeField}
+        <div class="staged-edit-field">
+          <label>Bookmaker</label>
+          <select id="staged-book1-${b.id}" onchange="setStagedBookmakers(${b.id})">${bookmaker1Opts}</select>
+        </div>
+        <div class="staged-edit-field">
+          <label>Bookmaker 2 <span style="color:var(--gray-400); font-weight:400;">· optional</span></label>
+          <select id="staged-book2-${b.id}" onchange="setStagedBookmakers(${b.id})">${bookmaker2Opts}</select>
+        </div>
+        ${isTracking ? '' : `<div class="staged-edit-field">
+          <label>More bookmakers <span style="color:var(--gray-400); font-weight:400;">· up to ${MBK_MAX}</span></label>
+          <button type="button" class="mbk-activator" title="Different odds and stake at each bookmaker" onclick="mbkOn(${b.id})">+ Multi-bookmaker</button>
+        </div>`}`
   const resultOpts = [['', '— pending —'], ['won', '✅ Won'], ['lost', '❌ Lost'], ['void', '⬜ Void']]
     .map(([v, l]) => `<option value="${v}" ${(b.result || '') === v ? 'selected' : ''}>${l}</option>`).join('')
   const resultField = `
@@ -8353,17 +8399,7 @@ function renderStagedCard(b) {
 
       <!-- Money + bookmaker fields -->
       <div class="staged-edit-grid">
-        ${oddsField}
-        ${unitsField}
-        ${stakeField}
-        <div class="staged-edit-field">
-          <label>Bookmaker</label>
-          <select id="staged-book1-${b.id}" onchange="setStagedBookmakers(${b.id})">${bookmaker1Opts}</select>
-        </div>
-        <div class="staged-edit-field">
-          <label>Bookmaker 2 <span style="color:var(--gray-400); font-weight:400;">· optional</span></label>
-          <select id="staged-book2-${b.id}" onchange="setStagedBookmakers(${b.id})">${bookmaker2Opts}</select>
-        </div>
+        ${moneyLineHtml}
         <div class="staged-edit-field">
           <label>Date placed <span class="hint" style="text-transform:none;letter-spacing:0;">(bet keeps "Date" above)</span></label>
           <input type="date" value="${datePlaced}"
@@ -8513,6 +8549,169 @@ function splitMatchName(name) {
   if (at.length === 2 && at[0].trim() && at[1].trim()) return { home: at[1].trim(), away: at[0].trim() }
   const parts = s.split(/\s+vs?\.?\s+/i)
   return { home: (parts[0] || '').trim(), away: (parts.slice(1).join(' vs ') || '').trim() }
+}
+
+// ── MULTI-BOOKMAKER LINES (2026-11-21) ──────────────────────────────
+// Optional mode on a staged card: up to 4 bookmakers, each with its own odds,
+// units and stake. No schema change: the lines live in the existing `bookmaker`
+// text as "RushBet 0.5u @ 2.75 + Betano 0.25u @ 2.7"; odds / units / stake_cop
+// hold the totals (stake = sum, odds = stake-weighted average) so the bet stays
+// ONE bet and its P/L equals settling each line on its own.
+const MBK_MAX = 4
+function mbkNum(v) { if (v === '' || v == null || v === '?') return null; const n = parseFloat(v); return Number.isFinite(n) && n >= 0 ? n : null }
+function mbkTrim(n, d) { if (n == null) return '?'; const p = Math.pow(10, d); return String(Math.round(n * p) / p) }
+function parseBookLines(bk) {
+  const s = String(bk || '').trim()
+  if (!s || s.indexOf('@') < 0) return null
+  const out = []
+  for (const part of s.split(/\s+\+\s+/)) {
+    const m = part.trim().match(/^(.*?)\s*(\?|\d+(?:\.\d+)?)u\s*@\s*(\?|\d+(?:\.\d+)?)$/)
+    if (!m) return null
+    const book = m[1].trim()
+    out.push({ book: book === '?' ? '' : book, units: mbkNum(m[2]), odds: mbkNum(m[3]) })
+  }
+  return out.length ? out.slice(0, MBK_MAX) : null
+}
+function encodeBookLines(lines) {
+  return lines.map(l => `${l.book || '?'} ${mbkTrim(l.units, 4)}u @ ${mbkTrim(l.odds, 4)}`).join(' + ')
+}
+function bookLinesAgg(lines) {
+  let st = 0, un = 0, pay = 0, complete = true
+  for (const l of lines) {
+    if (!(l.units > 0)) continue
+    const stake = Math.round(l.units * UNIT_COP)
+    st += stake; un += l.units
+    if (l.odds > 0) pay += stake * l.odds; else complete = false
+  }
+  return {
+    stake_cop: st > 0 ? st : null,
+    units:     un > 0 ? Math.round(un * 10000) / 10000 : null,
+    odds:      st > 0 && complete ? Math.round(pay / st * 10000) / 10000 : null,
+    payout:    pay,
+  }
+}
+function mbkPayText(l) { return l.units > 0 && l.odds > 0 ? COP(Math.round(l.units * UNIT_COP) * l.odds) : '—' }
+function mbkTotalsHtml(lines) {
+  const a = bookLinesAgg(lines)
+  return `<span>${a.odds != null ? 'avg ' + a.odds.toFixed(2) : 'avg —'}</span><span>${a.units != null ? a.units + 'u' : '—'}</span><span>${a.stake_cop != null ? COP(a.stake_cop) : '—'}</span><span>Total · ${lines.length} book${lines.length === 1 ? '' : 's'}</span><span class="mbk-pay">${a.payout > 0 ? COP(a.payout) : '—'}</span><span></span>`
+}
+function mbkBoxHtml(b, lines, isPar) {
+  const id = b.id
+  const opt = val => `<option value=""> — none —</option>`
+    + BOOKMAKERS.map(o => `<option value="${escapeHtml(o)}" ${val === o ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')
+    + (val && !BOOKMAKERS.includes(val) ? `<option value="${escapeHtml(val)}" selected>${escapeHtml(val)}</option>` : '')
+  const rows = lines.map((l, i) => `
+      <div class="mbk-row">
+        <input type="number" step="0.01" min="1.01" id="mbk-odds-${id}-${i}" value="${l.odds != null ? l.odds : ''}" placeholder="odds"
+               aria-label="Odds, bookmaker ${i + 1}" oninput="mbkEdit(${id}, ${i}, 'odds', this.value)" />
+        <input type="number" step="0.25" min="0" list="staged-unit-options" id="mbk-units-${id}-${i}" value="${l.units != null ? l.units : ''}" placeholder="units"
+               aria-label="Units, bookmaker ${i + 1}" oninput="mbkEdit(${id}, ${i}, 'units', this.value)" />
+        <input type="number" step="any" min="0" id="mbk-stake-${id}-${i}" value="${l.units != null ? Math.round(l.units * UNIT_COP) : ''}" placeholder="stake"
+               aria-label="Stake in COP, bookmaker ${i + 1}" oninput="mbkEdit(${id}, ${i}, 'stake', this.value)" />
+        <select class="mbk-book" aria-label="Bookmaker ${i + 1}" onchange="mbkEdit(${id}, ${i}, 'book', this.value)">${opt(l.book)}</select>
+        <span class="mbk-pay" id="mbk-pay-${id}-${i}">${mbkPayText(l)}</span>
+        <button type="button" class="mbk-rm" title="Remove this bookmaker" aria-label="Remove bookmaker ${i + 1}"
+                onclick="mbkRemove(${id}, ${i})" ${lines.length < 2 ? 'disabled' : ''}>✕</button>
+      </div>`).join('')
+  return `
+        <div class="staged-edit-field mbk-box" style="grid-column: 1 / -1;">
+          <label>Multi-bookmaker · ${isPar ? 'total parlay odds' : 'odds'}, units and stake per bookmaker (up to ${MBK_MAX})</label>
+          <div class="mbk-row mbk-head"><span>Odds</span><span>Units</span><span>Stake (COP)</span><span>Bookmaker</span><span>Payout</span><span></span></div>
+          ${rows}
+          <div class="mbk-actions">
+            ${lines.length < MBK_MAX
+              ? `<button type="button" class="mbk-activator" onclick="mbkAdd(${id})">+ Add bookmaker (${lines.length} of ${MBK_MAX})</button>`
+              : `<span class="hint">Maximum of ${MBK_MAX} bookmakers reached</span>`}
+            <button type="button" class="btn btn-secondary btn-sm" onclick="mbkOff(${id})">↩ Back to one line</button>
+          </div>
+          <div class="mbk-row mbk-tot" id="mbk-tot-${id}">${mbkTotalsHtml(lines)}</div>
+        </div>`
+}
+function mbkSave(b, lines) {
+  const a = bookLinesAgg(lines)
+  const patch = { bookmaker: encodeBookLines(lines), odds: a.odds, units: a.units, stake_cop: a.stake_cop }
+  Object.assign(b, patch)
+  updateStagedBetById(b.id, patch).catch(err => console.warn('multi-bookmaker update failed:', err.message))
+  refreshStagedToolbarCounter()
+}
+function mbkRerender() {
+  const y = window.scrollY
+  showPage('staged')
+  requestAnimationFrame(() => window.scrollTo(0, y))
+}
+// One line → table. Line 1 keeps what the card already had; a second book
+// (Bookmaker 2) becomes line 2 with the same odds.
+window.mbkOn = function(id) {
+  const b = stagedBets.find(x => x.id === id)
+  if (!b || parseBookLines(b.bookmaker)) return
+  const parts = splitBookmakers(b.bookmaker)
+  const units = b.units != null ? Number(b.units) : (b.stake_cop > 0 ? Math.round(b.stake_cop / UNIT_COP * 10000) / 10000 : null)
+  const odds = b.odds > 0 ? Number(b.odds) : null
+  const lines = [{ book: parts.book1, odds, units }]
+  if (parts.book2 && parts.book2 !== parts.book1) lines.push({ book: parts.book2, odds, units: null })
+  mbkSave(b, lines)
+  mbkRerender()
+}
+// Table → one line: line 1 stays as the single odds / units / stake / bookmaker.
+window.mbkOff = function(id) {
+  const b = stagedBets.find(x => x.id === id)
+  const lines = b && parseBookLines(b.bookmaker)
+  if (!lines) return
+  if (lines.length > 1 && !confirm(`Back to one line? Bookmaker lines 2–${lines.length} will be removed and line 1 kept.`)) return
+  const l = lines[0]
+  const patch = { bookmaker: l.book || null, odds: l.odds, units: l.units, stake_cop: l.units != null ? Math.round(l.units * UNIT_COP) : null }
+  Object.assign(b, patch)
+  updateStagedBetById(id, patch).catch(err => console.warn('multi-bookmaker update failed:', err.message))
+  mbkRerender()
+}
+window.mbkAdd = function(id) {
+  const b = stagedBets.find(x => x.id === id)
+  const lines = b && parseBookLines(b.bookmaker)
+  if (!lines || lines.length >= MBK_MAX) return
+  const used = lines.map(l => l.book)
+  lines.push({ book: BOOKMAKERS.find(x => !used.includes(x)) || '', odds: null, units: null })
+  mbkSave(b, lines)
+  mbkRerender()
+}
+window.mbkRemove = function(id, idx) {
+  const b = stagedBets.find(x => x.id === id)
+  const lines = b && parseBookLines(b.bookmaker)
+  if (!lines || lines.length < 2 || !lines[idx]) return
+  lines.splice(idx, 1)
+  mbkSave(b, lines)
+  mbkRerender()
+}
+// Typing in a row: save, then refresh that row's payout and the totals in place
+// (no re-render, so the cursor stays where it is).
+window.mbkEdit = function(id, idx, field, raw) {
+  const b = stagedBets.find(x => x.id === id)
+  const lines = b && parseBookLines(b.bookmaker)
+  if (!lines || !lines[idx]) return
+  const l = lines[idx]
+  if (field === 'book') l.book = String(raw || '').trim()
+  else if (field === 'odds') l.odds = mbkNum(raw)
+  else if (field === 'units') {
+    l.units = mbkNum(raw)
+    const el = document.getElementById(`mbk-stake-${id}-${idx}`)
+    if (el) el.value = l.units == null ? '' : String(Math.round(l.units * UNIT_COP))
+  } else if (field === 'stake') {
+    const st = mbkNum(raw)
+    l.units = st == null ? null : Math.round(st / UNIT_COP * 10000) / 10000
+    const el = document.getElementById(`mbk-units-${id}-${idx}`)
+    if (el) el.value = l.units == null ? '' : String(l.units)
+  }
+  mbkSave(b, lines)
+  const p = document.getElementById(`mbk-pay-${id}-${idx}`)
+  if (p) p.textContent = mbkPayText(l)
+  const t = document.getElementById(`mbk-tot-${id}`)
+  if (t) t.innerHTML = mbkTotalsHtml(lines)
+}
+// Saved bets: pull the per-bookmaker lines back out of the "Bookmaker: …" note.
+function mbkFeedSplit(notes) {
+  const m = String(notes || '').match(/^(.*?)(?:\s·\s)?Bookmaker:\s*([^·]+?)\s*$/)
+  if (!m) return null
+  const lines = parseBookLines(m[2])
+  return lines ? { rest: m[1].trim(), lines } : null
 }
 
 // Split a stored bookmaker string ("Book A + Book B") into its two slots.
@@ -8881,6 +9080,8 @@ function refreshStagedToolbarCounter() {
 function isStagedReady(b) {
   const isTracking = !!b.tracking_only || b.bet_type === TRACKING_TYPE
   if (isTracking) return true
+  const _ml = parseBookLines(b.bookmaker)   // MULTI-BOOKMAKER LINES: every line needs book + odds + units
+  if (_ml) return _ml.every(l => l.book && l.odds > 0 && l.units > 0)
   if (!(b.odds > 0)) return false
   if (!(b.stake_cop > 0)) return false
   if (!b.bookmaker) return false
@@ -8894,10 +9095,14 @@ function canBulkConfirm()      { return countReadyToConfirm() > 0 }
 function stagedToBetPayload(b) {
   const isTracking = !!b.tracking_only || b.bet_type === TRACKING_TYPE
   const isPar = isParlayPick(b.pick)
-  const finalOdds  = isTracking ? 1 : Number(b.odds)
-  const finalStake = isTracking ? 0 : Number(b.stake_cop)
+  // MULTI-BOOKMAKER LINES (2026-11-21): totals come from the lines themselves.
+  const _ml  = parseBookLines(b.bookmaker)
+  const _mla = _ml && !isTracking ? bookLinesAgg(_ml) : null
+  const _bkText = _ml && isTracking ? [...new Set(_ml.map(l => l.book).filter(Boolean))].join(' + ') : b.bookmaker
+  const finalOdds  = isTracking ? 1 : Number(_mla ? _mla.odds : b.odds)
+  const finalStake = isTracking ? 0 : Number(_mla ? _mla.stake_cop : b.stake_cop)
   const betType = isTracking ? TRACKING_TYPE : (isPar ? 'Parlay' : (b.bet_type || 'Moneyline'))
-  const notesParts = [b.notes || '', b.bookmaker ? `Bookmaker: ${b.bookmaker}` : '']
+  const notesParts = [b.notes || '', _bkText ? `Bookmaker: ${_bkText}` : '']
     .filter(Boolean)
   // Result carried from the import ("Resultado: Ganada"). football_bets uses
   // 1 = won, 0 = lost, null = pending/void (void has no distinct code there,
@@ -8918,7 +9123,7 @@ function stagedToBetPayload(b) {
     bet_type:         betType,
     tipster:          b.tipster || '',
     odds:             finalOdds,
-    units:            b.units != null ? Number(b.units) : null,
+    units:            _mla ? _mla.units : (b.units != null ? Number(b.units) : null),
     stake_cop:        finalStake,
     notes:            notesParts.join(' · '),
     competition_type: b.competition_type || '',
