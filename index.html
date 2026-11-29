@@ -2080,6 +2080,41 @@
   .tipster-url-2:hover { color: var(--blue); }
   .tipster-hist-ico { font-size: 0.8em; opacity: 0.35; cursor: pointer; margin-left: 4px; transition: opacity 0.12s; }
   .tipster-hist-ico:hover { opacity: 1; }
+
+
+  /* ═══════════════════════════════════════════════════════════════════
+     MOBILE v3 (2026-11-28) — fit-to-width on iPhone.
+     Phone-only (≤700px). Nothing wider than the screen, so Safari never
+     zooms the page out; 16px inputs, so it never zooms in on focus.
+     ═══════════════════════════════════════════════════════════════════ */
+  @media (max-width: 700px) {
+    html, body { max-width: 100%; overflow-x: clip; }
+    .page, #page-content { max-width: 100vw; min-width: 0; box-sizing: border-box; overflow-x: clip; }
+    input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { font-size: 16px !important; }
+
+    /* Tipster stats chip: wraps instead of stretching the card */
+    .staged-tipster-stats { display: flex; flex-wrap: wrap; white-space: normal; max-width: 100%; min-width: 0;
+      box-sizing: border-box; border-radius: 12px; row-gap: 2px; padding: 4px 2px; }
+    .staged-tipster-stats > span { white-space: nowrap; border-right: 0 !important; padding: 2px 8px; }
+
+    /* Staged card: two even columns, full-width pick line, thumb-sized fields */
+    .staged-card, .staged-card * { min-width: 0; }
+    .staged-edit-grid, .staged-grid-main { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px 8px; }
+    .staged-edit-grid > *, .staged-grid-main > * { min-width: 0; }
+    .staged-edit-grid > .staged-pick-field, .staged-grid-main > .staged-pick-field,
+    .staged-edit-grid > .mbk-box, .staged-grid-main > .mbk-box { grid-column: 1 / -1 !important; }
+    .mbk-row input, .mbk-row select { min-height: 44px; }
+    .mbk-row .mbk-rm { height: 44px; }
+    .staged-edit-field { gap: 4px; }
+    .staged-edit-field label { font-size: 10px; }
+    .staged-edit-field input, .staged-edit-field select { width: 100%; max-width: 100%; box-sizing: border-box;
+      min-height: 44px; padding: 8px 10px; border-radius: 10px; }
+    .staged-edit-field .hint { font-size: 10px; }
+
+    /* Wide tables scroll inside their own box, never the page */
+    .tipsters-table, .arch-table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .breakdown-card { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  }
 </style>
 </head>
 <body>
