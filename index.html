@@ -8632,6 +8632,7 @@ function renderStagedCard(b) {
         <button class="btn btn-secondary btn-sm" onclick="openStagedInFullForm(${b.id})">
           → Open in full form
         </button>
+        <button class="btn btn-secondary btn-sm" title="Create a copy of this staged bet right below it" onclick="duplicateStagedBet(${b.id})">📑 Duplicate</button>
         <button class="btn btn-secondary btn-sm" onclick="discardStagedBet(${b.id})"
                 style="margin-left:auto; color:var(--red);">
           🗑 Discard
@@ -9414,6 +9415,45 @@ window.discardAllStaged = async function() {
   showPage('staged')
   if (failed === 0) toast(`Discarded ${ok} staged bet${ok !== 1 ? 's' : ''}`, 'success')
   else              toast(`Discarded ${ok}, ${failed} failed`, 'error')
+}
+
+// DUPLICATE STAGED (2026-11-29): "📑 Duplicate" on every staged card clones the
+// whole row (fields, parlay legs, bookmaker lines, tracking flag) into a new
+// staged bet. created_at = original − 1 ms so the copy sits right under the
+// original now and after a reload (the list is ordered by created_at desc).
+window.duplicateStagedBet = async function(id) {
+  const b = stagedBets.find(x => x.id === id)
+  if (!b) return
+  const copy = JSON.parse(JSON.stringify(b))
+  Object.keys(copy).forEach(k => { if (k.charAt(0) === '_') delete copy[k] })
+  delete copy.id
+  delete copy.updated_at
+  if ('dedupe_key' in copy) copy.dedupe_key = null
+  const t = Date.parse(b.created_at)
+  if (Number.isFinite(t)) copy.created_at = new Date(t - 1).toISOString()
+  else delete copy.created_at
+  try {
+    const row = await insertStagedBet(copy)
+    if (!row) throw new Error('no row returned')
+    const i = stagedBets.findIndex(x => x.id === id)
+    stagedBets.splice(i < 0 ? 0 : i + 1, 0, row)
+    refreshStagedBadge()
+    const y = window.scrollY
+    showPage('staged')
+    requestAnimationFrame(() => {
+      window.scrollTo(0, y)
+      const wrap = document.querySelector('.staged-card-wrap[data-id="' + row.id + '"]')
+      if (!wrap) return
+      wrap.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      const card = wrap.firstElementChild || wrap
+      if (card.animate) card.animate(
+        [{ boxShadow: '0 0 0 3px rgba(59,130,246,0.65)' }, { boxShadow: '0 0 0 3px rgba(59,130,246,0)' }],
+        { duration: 1800, easing: 'ease-out' })
+    })
+    toast('Duplicated — the copy is right below', 'success')
+  } catch (err) {
+    toast('Could not duplicate: ' + err.message, 'error')
+  }
 }
 
 window.discardStagedBet = async function(id) {
