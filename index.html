@@ -876,6 +876,22 @@
   .mbk-rm:disabled { opacity: 0.35; cursor: not-allowed; }
   .mbk-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
   .mbk-tot { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--gray-200); font-size: 12px; font-weight: 700; }
+  /* BOOKMAKER DASHBOARD + ODDS-ONLY LINES (2026-12-12) */
+  .mbk-pay.mbk-oo { color: var(--gray-400); font-weight: 600; }
+  .mbk-chip.mbk-chip-oo { background: transparent; border-style: dashed; opacity: 0.85; }
+  .bkd-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .bkd-note { font-family: var(--font-mono); font-size: 10.5px; color: var(--gray-400); }
+  .bkd-card { margin-bottom: 16px; }
+  .bkd-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .bkd-scroll table { min-width: 560px; }
+  .bkd-best { color: var(--green); font-weight: 700; }
+  .bkd-dim { color: var(--gray-400); }
+  .bkd-sub { display: block; font-size: 10px; color: var(--gray-400); font-weight: 400; }
+  .bkd-oo { font-style: italic; }
+  .breakdown-table td.bkd-bet { max-width: 360px; white-space: normal; text-align: left; }
+  .bkd-nw { white-space: nowrap; }
+  .bkd-foot { padding: 8px 14px; font-size: 10.5px; color: var(--gray-400); font-family: var(--font-mono); line-height: 1.5; }
+  .bkd-bar select { padding: 5px 8px; font-size: 11px; }
   .mbk-chip { display: inline-block; margin: 2px 6px 2px 0; padding: 2px 9px; border-radius: 10px; background: var(--cs-blue-bg);
               border: 1px solid var(--cs-blue-line); color: var(--cs-blue); font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; }
   @media (max-width: 640px) {
@@ -2301,6 +2317,7 @@
     <button class="nav-link" onclick="showPage('pending')"   id="nav-pending"><span class="cs-ico">◷</span>Pending <span id="nav-pending-count" class="nav-badge" style="display:none">0</span></button>
     <button class="nav-link" onclick="showPage('live')"      id="nav-live"><span class="cs-ico">◉</span>Live</button>
     <button class="nav-link" onclick="showPage('tipsters')"  id="nav-tipsters"><span class="cs-ico">☆</span>Tipsters</button>
+    <button class="nav-link" onclick="showPage('bookmakers')"  id="nav-bookmakers"><span class="cs-ico">%</span>Bookmakers</button>
     <button class="nav-link" onclick="showPage('archived')"  id="nav-archived" title="Archived tipsters"><span class="cs-ico">▤</span>Archived</button>
     <button class="nav-link" onclick="showPage('import')"    id="nav-import"><span class="cs-ico">↓</span>Import</button>
     <button class="nav-link" onclick="showPage('staged')"    id="nav-staged"><span class="cs-ico">◫</span>Staged <span id="nav-staged-count" class="nav-badge" style="display:none">0</span></button>
@@ -2351,6 +2368,7 @@
   <div class="m-sheet" onclick="event.stopPropagation()">
     <div class="m-sheet-handle"></div>
     <button class="m-sheet-item" onclick="closeMoreSheet(); showPage('tipsters')"><span class="m-ico">⭐</span>Tipsters</button>
+    <button class="m-sheet-item" onclick="closeMoreSheet(); showPage('bookmakers')"><span class="m-ico">🏦</span>Bookmakers <span class="m-sub">best odds</span></button>
     <button class="m-sheet-item" onclick="closeMoreSheet(); showPage('archived')"><span class="m-ico">📦</span>Archived tipsters</button>
     <button class="m-sheet-item" onclick="closeMoreSheet(); showPage('import')"><span class="m-ico">☄</span>Import <span class="m-sub">image · text</span></button>
     <button class="m-sheet-item" onclick="closeMoreSheet(); exportBackupXLSX()"><span class="m-ico">📥</span>Export backup <span class="m-sub">.xlsx</span></button>
@@ -3747,6 +3765,7 @@ window.showPage = function(page) {
   else if (page === 'pending')   content.innerHTML = renderPendingPage()
   else if (page === 'live')      content.innerHTML = renderLivePage()
   else if (page === 'tipsters')  content.innerHTML = renderTipstersPage()
+  else if (page === 'bookmakers') content.innerHTML = renderBookmakersPage()
   else if (page === 'archived')  content.innerHTML = renderArchivedPage()
   else if (page === 'import')    { content.innerHTML = renderImportPage(); wireImportPage() }
   else if (page === 'staged')    content.innerHTML = renderStagedPage()
@@ -4796,7 +4815,7 @@ function renderBetsTable(bets, showSettle = false, sortable = false, readOnly = 
     // ── analysis (notes)
     const _mbk = mbkFeedSplit(b.notes)   // MULTI-BOOKMAKER LINES (2026-11-21)
     const analysisHtml = _mbk
-      ? `${_mbk.rest ? `<div class="feed-analysis"><span class="feed-analysis-label">Analysis:</span>${escapeHtml(_mbk.rest)}</div>` : ''}<div class="feed-analysis mbk-feed"><span class="feed-analysis-label">Bookmakers · avg @ ${Number(b.odds).toFixed(2)}</span>${_mbk.lines.map(l => `<span class="mbk-chip">${escapeHtml(l.book || '?')} · ${mbkTrim(l.units, 2)}u @ ${l.odds != null ? l.odds.toFixed(2) : '?'}</span>`).join('')}</div>`
+      ? `${_mbk.rest ? `<div class="feed-analysis"><span class="feed-analysis-label">Analysis:</span>${escapeHtml(_mbk.rest)}</div>` : ''}<div class="feed-analysis mbk-feed"><span class="feed-analysis-label">Bookmakers · avg @ ${Number(b.odds).toFixed(2)}</span>${_mbk.lines.map(mbkChipHtml).join('')}</div>`
       : b.notes
       ? `<div class="feed-analysis"><span class="feed-analysis-label">Analysis:</span>${escapeHtml(b.notes)}</div>`
       : ''
@@ -8788,24 +8807,41 @@ function encodeBookLines(lines) {
   return lines.map(l => `${l.book || '?'} ${mbkTrim(l.units, 4)}u @ ${mbkTrim(l.odds, 4)}`).join(' + ')
 }
 function bookLinesAgg(lines) {
-  let st = 0, un = 0, pay = 0, complete = true
+  // ODDS-ONLY LINES (2026-12-12): a line with odds but no units is a price record
+  // only. Totals (avg odds, units, stake, payout) come from the staked lines alone.
+  let st = 0, un = 0, pay = 0, staked = 0, oddsOnly = 0, incomplete = 0
   for (const l of lines) {
-    if (!(l.units > 0)) continue
-    const stake = Math.round(l.units * UNIT_COP)
-    st += stake; un += l.units
-    if (l.odds > 0) pay += stake * l.odds; else complete = false
+    const hasO = l.odds > 0, hasU = l.units > 0
+    if (hasO && hasU) {
+      const stake = Math.round(l.units * UNIT_COP)
+      st += stake; un += l.units; pay += stake * l.odds; staked++
+    } else if (hasO) oddsOnly++
+    else if (hasU) incomplete++
   }
   return {
     stake_cop: st > 0 ? st : null,
     units:     un > 0 ? Math.round(un * 10000) / 10000 : null,
-    odds:      st > 0 && complete ? Math.round(pay / st * 10000) / 10000 : null,
+    odds:      st > 0 ? Math.round(pay / st * 10000) / 10000 : null,
     payout:    pay,
+    staked, oddsOnly, incomplete,
   }
 }
-function mbkPayText(l) { return l.units > 0 && l.odds > 0 ? COP(Math.round(l.units * UNIT_COP) * l.odds) : '—' }
+// Ready = at least one staked line, no stake left without odds, every priced line has its bookmaker.
+function mbkReady(lines) {
+  const a = bookLinesAgg(lines)
+  return a.staked > 0 && a.incomplete === 0 && lines.every(l => !(l.odds > 0) || l.book)
+}
+function mbkIsOddsOnly(l) { return l.odds > 0 && !(l.units > 0) }
+function mbkChipHtml(l) {
+  if (!(l.odds > 0) && !(l.units > 0)) return ''
+  return mbkIsOddsOnly(l)
+    ? `<span class="mbk-chip mbk-chip-oo" title="Odds logged only — no stake at this bookmaker">${escapeHtml(l.book || '?')} · @ ${l.odds.toFixed(2)} · odds only</span>`
+    : `<span class="mbk-chip">${escapeHtml(l.book || '?')} · ${mbkTrim(l.units, 2)}u @ ${l.odds != null ? l.odds.toFixed(2) : '?'}</span>`
+}
+function mbkPayText(l) { return l.units > 0 && l.odds > 0 ? COP(Math.round(l.units * UNIT_COP) * l.odds) : (mbkIsOddsOnly(l) ? 'odds only' : '—') }
 function mbkTotalsHtml(lines) {
   const a = bookLinesAgg(lines)
-  return `<span>${a.odds != null ? 'avg ' + a.odds.toFixed(2) : 'avg —'}</span><span>${a.units != null ? a.units + 'u' : '—'}</span><span>${a.stake_cop != null ? COP(a.stake_cop) : '—'}</span><span>Total · ${lines.length} book${lines.length === 1 ? '' : 's'}</span><span class="mbk-pay">${a.payout > 0 ? COP(a.payout) : '—'}</span><span></span>`
+  return `<span>${a.odds != null ? 'avg ' + a.odds.toFixed(2) : 'avg —'}</span><span>${a.units != null ? a.units + 'u' : '—'}</span><span>${a.stake_cop != null ? COP(a.stake_cop) : '—'}</span><span>Total · ${a.staked} staked${a.oddsOnly ? ' · ' + a.oddsOnly + ' odds only' : ''}</span><span class="mbk-pay">${a.payout > 0 ? COP(a.payout) : '—'}</span><span></span>`
 }
 function mbkBoxHtml(b, lines, isPar) {
   const id = b.id
@@ -8821,13 +8857,13 @@ function mbkBoxHtml(b, lines, isPar) {
         <input type="number" step="any" min="0" id="mbk-stake-${id}-${i}" value="${l.units != null ? Math.round(l.units * UNIT_COP) : ''}" placeholder="stake"
                aria-label="Stake in COP, bookmaker ${i + 1}" oninput="mbkEdit(${id}, ${i}, 'stake', this.value)" />
         <select class="mbk-book" aria-label="Bookmaker ${i + 1}" onchange="mbkEdit(${id}, ${i}, 'book', this.value)">${opt(l.book)}</select>
-        <span class="mbk-pay" id="mbk-pay-${id}-${i}">${mbkPayText(l)}</span>
+        <span class="mbk-pay${mbkIsOddsOnly(l) ? ' mbk-oo' : ''}" id="mbk-pay-${id}-${i}">${mbkPayText(l)}</span>
         <button type="button" class="mbk-rm" title="Remove this bookmaker" aria-label="Remove bookmaker ${i + 1}"
                 onclick="mbkRemove(${id}, ${i})" ${lines.length < 2 ? 'disabled' : ''}>✕</button>
       </div>`).join('')
   return `
         <div class="staged-edit-field mbk-box" style="grid-column: 1 / -1;">
-          <label>Multi-bookmaker · ${isPar ? 'total parlay odds' : 'odds'}, units and stake per bookmaker (up to ${MBK_MAX})</label>
+          <label>Multi-bookmaker · ${isPar ? 'total parlay odds' : 'odds'}, units and stake per bookmaker (up to ${MBK_MAX}) · <span style="font-weight:400;">leave units empty to log a bookmaker's odds only</span></label>
           <div class="mbk-row mbk-head"><span>Odds</span><span>Units</span><span>Stake (COP)</span><span>Bookmaker</span><span>Payout</span><span></span></div>
           ${rows}
           <div class="mbk-actions">
@@ -8915,7 +8951,7 @@ window.mbkEdit = function(id, idx, field, raw) {
   }
   mbkSave(b, lines)
   const p = document.getElementById(`mbk-pay-${id}-${idx}`)
-  if (p) p.textContent = mbkPayText(l)
+  if (p) { p.textContent = mbkPayText(l); p.classList.toggle('mbk-oo', mbkIsOddsOnly(l)) }
   const t = document.getElementById(`mbk-tot-${id}`)
   if (t) t.innerHTML = mbkTotalsHtml(lines)
 }
@@ -8925,6 +8961,199 @@ function mbkFeedSplit(notes) {
   if (!m) return null
   const lines = parseBookLines(m[2])
   return lines ? { rest: m[1].trim(), lines } : null
+}
+
+// ── BOOKMAKER DASHBOARD (2026-12-12) ────────────────────────────────
+// Which bookmaker gives the best price, by bet type. Reads the per-bookmaker
+// lines saved in each bet's "Bookmaker: …" note — staked lines and odds-only
+// lines alike. Price comparisons need 2+ bookmakers quoted on the same bet.
+// Parlays carry one total price per bookmaker (no per-leg odds are stored).
+let bkdKind = 'all', bkdCat = ''
+window.bkdSetKind = v => { bkdKind = v; bkdCat = ''; showPage('bookmakers') }
+window.bkdSetCat  = v => { bkdCat = v; showPage('bookmakers') }
+function bkdLines(notes) {
+  const m = String(notes || '').match(/Bookmaker:\s*([^·\n]*@[^·\n]*)/)
+  return m ? parseBookLines(m[1].trim()) : null
+}
+function bkdCategory(b) {
+  const p = String(b.pick || '')
+  if (isParlayPick(p) || /^parlay/i.test(b.bet_type || '')) {
+    let n = 0
+    try { n = parseParlayLegs(p).length } catch {}
+    if (!n) { const m = String(b.bet_type || '').match(/(\d+)/); n = m ? Number(m[1]) : 0 }
+    return { kind: 'parlay', cat: n >= 4 ? 'Parlay · 4+ legs' : n >= 2 ? `Parlay · ${n} legs` : 'Parlay' }
+  }
+  let t = String(b.bet_type || '').trim()
+  // Bets saved under the default type: read the market off the pick itself.
+  if (!t || /^(moneyline|single|other)$/i.test(t)) {
+    if (/\b(over|under|m[aá]s de|menos de)\b|(^|\s)[ou]\s?\d/i.test(p)) t = 'Over / Under · type not set'
+    else if (/(^|\s)[+-]\d+(?:[.,]\d+)?(?=\s|$)/.test(p)) t = 'Spread / Handicap · type not set'
+    else t = t || 'Single'
+  }
+  return { kind: 'single', cat: t }
+}
+function bkdData() {
+  const rows = []
+  for (const b of allBets) {
+    const lines = bkdLines(b.notes)
+    if (!lines) continue
+    const q = {}
+    for (const l of lines) {
+      if (!l.book || !(l.odds > 1)) continue
+      const cur = q[l.book]
+      if (!cur) q[l.book] = { odds: l.odds, staked: l.units > 0 }
+      else { if (l.odds > cur.odds) cur.odds = l.odds; if (l.units > 0) cur.staked = true }
+    }
+    const books = Object.keys(q)
+    if (!books.length) continue
+    const odds = books.map(k => q[k].odds)
+    const c = bkdCategory(b)
+    rows.push({ b, q, books, best: Math.max(...odds), worst: Math.min(...odds),
+                mean: odds.reduce((a, x) => a + x, 0) / odds.length, kind: c.kind, cat: c.cat })
+  }
+  rows.sort((x, y) => String(y.b.date || '').localeCompare(String(x.b.date || '')) || (Number(y.b.id) || 0) - (Number(x.b.id) || 0))
+  return rows
+}
+function bkdStats(rows) {
+  const per = {}, h2h = {}
+  for (const r of rows) {
+    const nBest = r.books.filter(k => r.q[k].odds === r.best).length
+    for (const k of r.books) {
+      const s = per[k] || (per[k] = { q: 0, best: 0, sole: 0, gap: 0, vsMean: 0, staked: 0 })
+      const o = r.q[k].odds
+      s.q++
+      if (o === r.best) { s.best++; if (nBest === 1) s.sole++ }
+      s.gap += o / r.best - 1
+      s.vsMean += o / r.mean - 1
+      if (r.q[k].staked) s.staked++
+      for (const j of r.books) {
+        if (j === k) continue
+        const row = h2h[k] || (h2h[k] = {})
+        const c = row[j] || (row[j] = { w: 0, t: 0, l: 0 })
+        const oj = r.q[j].odds
+        if (o > oj) c.w++; else if (o < oj) c.l++; else c.t++
+      }
+    }
+  }
+  return { per, h2h }
+}
+function bkdBetLabel(b) {
+  const p = String(b.pick || '').trim()
+  const cut = (x, n) => x.length > n ? x.slice(0, n - 1) + '…' : x
+  if (isParlayPick(p)) {
+    const ls = p.split('\n').map(x => x.trim()).filter(Boolean)
+    return { main: cut(ls.slice(1).map(x => x.replace(/^\d+\.\s*/, '')).join(' + ') || ls[0] || 'Parlay', 110), sub: '' }
+  }
+  return { main: cut(p || '—', 90), sub: b.match_name || '' }
+}
+function renderBookmakersPage() {
+  const all = bkdData()
+  const pct = (x, d = 0) => (x * 100).toFixed(d) + '%'
+  const sgn = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x * 100).toFixed(1) + '%'
+  const card = (title, meta, body, foot) => `<div class="breakdown-card bkd-card">
+    <div class="breakdown-header blue"><span class="breakdown-header-icon">🏦</span><span class="breakdown-header-title">${title}</span><span class="breakdown-header-meta">${meta}</span></div>
+    <div class="bkd-scroll">${body}</div>${foot ? `<div class="bkd-foot">${foot}</div>` : ''}</div>`
+  if (!all.length) {
+    return card('Bookmaker odds', 'no data yet', `<div class="breakdown-empty" style="padding:22px 16px; line-height:1.6;">No bet has per-bookmaker odds yet. On a Staged card press <strong>+ Multi-bookmaker</strong>, type each bookmaker's odds (units only where you actually bet) and confirm — every price is logged here.</div>`)
+  }
+  const view = all.filter(r => bkdKind === 'all' || r.kind === bkdKind)
+  const cmp  = view.filter(r => r.books.length >= 2)
+  const { per, h2h } = bkdStats(cmp)
+  const seen = new Set(); view.forEach(r => r.books.forEach(k => seen.add(k)))
+  const books = [...BOOKMAKERS.filter(k => seen.has(k)), ...[...seen].filter(k => !BOOKMAKERS.includes(k))]
+  const cmpBooks = books.filter(k => per[k])
+  const seg = [['all', 'All bets'], ['single', 'Singles'], ['parlay', 'Parlays']]
+    .map(([v, l]) => `<button type="button" class="btn ${bkdKind === v ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="bkdSetKind('${v}')">${l}</button>`).join('')
+  const quotes = view.reduce((n, r) => n + r.books.length, 0)
+  const oddsOnly = view.reduce((n, r) => n + r.books.filter(k => !r.q[k].staked).length, 0)
+  const bar = `<div class="bkd-bar">${seg}<span class="bkd-note">${view.length} bet${view.length === 1 ? '' : 's'} with odds logged · ${cmp.length} with 2+ bookmakers to compare</span></div>`
+
+  // KPIs
+  const rank = cmpBooks.map(k => ({ k, ...per[k], bestPct: per[k].best / per[k].q, avgGap: per[k].gap / per[k].q }))
+    .sort((a, b) => b.bestPct - a.bestPct || b.avgGap - a.avgGap || b.q - a.q)
+  const top = rank[0], closest = [...rank].sort((a, b) => b.avgGap - a.avgGap || b.q - a.q)[0]
+  const spread = cmp.length ? cmp.reduce((a, r) => a + (r.best / r.worst - 1), 0) / cmp.length : 0
+  const kpi = (label, value, sub, cls = '') => `<div class="kpi-card"><div class="kpi-label">${label}</div><div class="kpi-value ${cls}">${value}</div><div class="kpi-sub">${sub}</div></div>`
+  const kpis = `<div class="kpi-grid">
+    ${kpi('Bets compared', cmp.length, '2+ bookmakers quoted', 'blue')}
+    ${kpi('Odds logged', quotes, `${oddsOnly} odds only · ${quotes - oddsOnly} staked`)}
+    ${kpi('Best price most often', top ? escapeHtml(top.k) : '—', top ? `${pct(top.bestPct)} of ${top.q} quotes` : 'needs 2+ bookmakers', 'green')}
+    ${kpi('Closest to best price', closest ? escapeHtml(closest.k) : '—', closest ? `${sgn(closest.avgGap)} vs best on average` : '—', 'blue')}
+    ${kpi('Best vs worst price', cmp.length ? pct(spread, 1) : '—', 'average gap on the same bet', 'orange')}
+  </div>`
+
+  // Ranking
+  const rankRows = rank.map((s, i) => `<tr class="${i === 0 && rank.length > 1 ? 'row-leader' : ''}">
+      <td><div class="name-cell">${escapeHtml(s.k)}</div></td>
+      <td>${s.q}</td>
+      <td>${s.best} <span class="bkd-dim">(${pct(s.bestPct)})</span></td>
+      <td>${s.sole}</td>
+      <td>${sgn(s.avgGap)}</td>
+      <td class="${s.vsMean > 0 ? 'bkd-best' : ''}">${sgn(s.vsMean / s.q)}</td>
+      <td>${s.staked}</td></tr>`).join('')
+  const rankCard = card('Bookmaker ranking', `${cmp.length} compared bet${cmp.length === 1 ? '' : 's'}`,
+    `<table class="breakdown-table"><thead><tr><th>Bookmaker</th><th>Quoted</th><th>Best price</th><th>Alone at best</th><th>Avg vs best</th><th>Avg vs bet average</th><th>Staked</th></tr></thead>
+     <tbody>${rankRows || '<tr><td colspan="7" class="breakdown-empty">No bet has 2+ bookmakers quoted yet</td></tr>'}</tbody></table>`,
+    'Best price counts ties. Avg vs best = how far below the top price this bookmaker sits on average (0% = always the best). Avg vs bet average = its price against the mean of all bookmakers quoted on the same bet.')
+
+  // Head to head
+  const h2hRows = cmpBooks.map(k => `<tr><td><div class="name-cell">${escapeHtml(k)}</div></td>${cmpBooks.map(j => {
+      if (j === k) return '<td class="bkd-dim">·</td>'
+      const c = (h2h[k] || {})[j]
+      if (!c) return '<td class="bkd-dim">—</td>'
+      return `<td class="${c.w > c.l ? 'bkd-best' : ''}">${c.w}–${c.t}–${c.l}</td>`
+    }).join('')}</tr>`).join('')
+  const h2hCard = cmpBooks.length >= 2 ? card('Head to head', 'better – same – worse',
+    `<table class="breakdown-table"><thead><tr><th>Row vs column</th>${cmpBooks.map(k => `<th>${escapeHtml(k)}</th>`).join('')}</tr></thead><tbody>${h2hRows}</tbody></table>`,
+    'Each cell: times the row bookmaker paid more – the same – less than the column bookmaker on the same bet.') : ''
+
+  // By bet type
+  const cats = {}
+  for (const r of cmp) {
+    const c = cats[r.cat] || (cats[r.cat] = { kind: r.kind, n: 0, spread: 0, per: {} })
+    c.n++; c.spread += r.best / r.worst - 1
+    for (const k of r.books) {
+      const s = c.per[k] || (c.per[k] = { q: 0, best: 0 })
+      s.q++; if (r.q[k].odds === r.best) s.best++
+    }
+  }
+  const catList = Object.entries(cats).sort((a, b) => (a[1].kind === b[1].kind ? 0 : a[1].kind === 'single' ? -1 : 1) || b[1].n - a[1].n || a[0].localeCompare(b[0]))
+  const catRows = catList.map(([name, c]) => {
+    const rates = cmpBooks.map(k => c.per[k] ? c.per[k].best / c.per[k].q : -1)
+    const mx = Math.max(...rates), lead = rates.filter(x => x === mx).length === 1 && mx > 0
+    return `<tr><td><div class="name-cell">${escapeHtml(name)}</div></td><td>${c.n}</td>${cmpBooks.map((k, i) => {
+      const s = c.per[k]
+      if (!s) return '<td class="bkd-dim">—</td>'
+      return `<td class="${lead && rates[i] === mx ? 'bkd-best' : ''}">${pct(s.best / s.q)}<span class="bkd-sub">${s.best} of ${s.q}</span></td>`
+    }).join('')}<td>${pct(c.spread / c.n, 1)}</td></tr>`
+  }).join('')
+  const catCard = card('Best price by bet type', `${catList.length} type${catList.length === 1 ? '' : 's'}`,
+    `<table class="breakdown-table"><thead><tr><th>Bet type</th><th>Bets</th>${cmpBooks.map(k => `<th>${escapeHtml(k)}</th>`).join('')}<th>Best vs worst</th></tr></thead>
+     <tbody>${catRows || '<tr><td colspan="' + (cmpBooks.length + 3) + '" class="breakdown-empty">No bet has 2+ bookmakers quoted yet</td></tr>'}</tbody></table>`,
+    'Per bookmaker: share of the bets where it was quoted and had the best price (ties count). Parlays use the total parlay price at each bookmaker, grouped by number of legs. Small samples move a lot — read the “x of y”.')
+
+  // Odds history
+  const allCats = [...new Set(view.map(r => r.cat))].sort()
+  const hist = view.filter(r => !bkdCat || r.cat === bkdCat)
+  const HMAX = 200
+  const histRows = hist.slice(0, HMAX).map(r => {
+    const lb = bkdBetLabel(r.b)
+    return `<tr><td class="bkd-nw">${escapeHtml(String(r.b.date || ''))}</td>
+      <td class="bkd-bet">${escapeHtml(lb.main)}${lb.sub ? `<span class="bkd-sub">${escapeHtml(lb.sub)}</span>` : ''}</td>
+      <td>${escapeHtml(r.cat)}</td>${books.map(k => {
+        const x = r.q[k]
+        if (!x) return '<td class="bkd-dim">—</td>'
+        const best = r.books.length >= 2 && x.odds === r.best
+        return `<td class="${best ? 'bkd-best' : ''}${x.staked ? '' : ' bkd-oo'}" title="${x.staked ? 'Staked' : 'Odds only'}">${x.odds.toFixed(2)}${x.staked ? '' : '°'}</td>`
+      }).join('')}<td>${r.books.length >= 2 ? pct(r.best / r.worst - 1, 1) : '<span class="bkd-dim">—</span>'}</td></tr>`
+  }).join('')
+  const catSel = `<select onchange="bkdSetCat(this.value)" aria-label="Filter history by bet type"><option value="">All bet types</option>${allCats.map(c => `<option value="${escapeHtml(c)}" ${c === bkdCat ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select>`
+  const histCard = card('Odds history', `${hist.length} bet${hist.length === 1 ? '' : 's'}`,
+    `<table class="breakdown-table"><thead><tr><th>Date</th><th style="text-align:left">Bet</th><th>Type</th>${books.map(k => `<th>${escapeHtml(k)}</th>`).join('')}<th>Best vs worst</th></tr></thead>
+     <tbody>${histRows || '<tr><td colspan="' + (books.length + 4) + '" class="breakdown-empty">Nothing for this filter</td></tr>'}</tbody></table>`,
+    `Green = best price on that bet · ° = odds logged only, no stake there${hist.length > HMAX ? ` · showing the latest ${HMAX} of ${hist.length}` : ''}`)
+
+  return `${bar}${kpis}${rankCard}${h2hCard}${catCard}<div class="bkd-bar" style="margin-top:6px;">${catSel}</div>${histCard}`
 }
 
 // Split a stored bookmaker string ("Book A + Book B") into its two slots.
@@ -9294,7 +9523,7 @@ function isStagedReady(b) {
   const isTracking = !!b.tracking_only || b.bet_type === TRACKING_TYPE
   if (isTracking) return true
   const _ml = parseBookLines(b.bookmaker)   // MULTI-BOOKMAKER LINES: every line needs book + odds + units
-  if (_ml) return _ml.every(l => l.book && l.odds > 0 && l.units > 0)
+  if (_ml) return mbkReady(_ml)
   if (!(b.odds > 0)) return false
   if (!(b.stake_cop > 0)) return false
   if (!b.bookmaker) return false
@@ -9311,7 +9540,8 @@ function stagedToBetPayload(b) {
   // MULTI-BOOKMAKER LINES (2026-11-21): totals come from the lines themselves.
   const _ml  = parseBookLines(b.bookmaker)
   const _mla = _ml && !isTracking ? bookLinesAgg(_ml) : null
-  const _bkText = _ml && isTracking ? [...new Set(_ml.map(l => l.book).filter(Boolean))].join(' + ') : b.bookmaker
+  const _bkText = _ml && isTracking ? [...new Set(_ml.map(l => l.book).filter(Boolean))].join(' + ')
+    : (_ml ? encodeBookLines(_ml.filter(l => l.odds > 0)) : b.bookmaker)   // empty lines are dropped; odds-only lines stay as the price record
   const finalOdds  = isTracking ? 1 : Number(_mla ? _mla.odds : b.odds)
   const finalStake = isTracking ? 0 : Number(_mla ? _mla.stake_cop : b.stake_cop)
   const betType = isTracking ? TRACKING_TYPE : (isPar ? 'Parlay' : (b.bet_type || 'Moneyline'))
@@ -9920,7 +10150,7 @@ window.closeMoreSheet = function(ev) {
   if (el) el.hidden = true
   // restore the active tab for the page we are on
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'))
-  const t = document.getElementById('tab-' + currentPage) || (['tipsters','archived','import'].includes(currentPage) ? document.getElementById('tab-more') : null)
+  const t = document.getElementById('tab-' + currentPage) || (['bookmakers','tipsters','archived','import'].includes(currentPage) ? document.getElementById('tab-more') : null)
   if (t) t.classList.add('active')
 }
 // Re-read bets + staged bets from Supabase and repaint the current page.
@@ -9965,7 +10195,7 @@ window.addEventListener('pageshow', (e) => { if (e.persisted) refreshFromCloud(t
   window.showPage = function(page) {
     _showPage(page)
     const more = document.getElementById('tab-more')
-    if (more) more.classList.toggle('active', page === 'tipsters' || page === 'archived' || page === 'import')
+    if (more) more.classList.toggle('active', page === 'bookmakers' || page === 'tipsters' || page === 'archived' || page === 'import')
   }
 }
 
@@ -9973,7 +10203,7 @@ window.addEventListener('pageshow', (e) => { if (e.persisted) refreshFromCloud(t
 ;(function () {
   const TITLES = {
     dashboard: 'Dashboard · performance', bets: 'All bets · history', pending: 'Pending · open bets',
-    live: 'Live · game board', tipsters: 'Tipsters · roster', archived: 'Archived · tipsters',
+    live: 'Live · game board', tipsters: 'Tipsters · roster', bookmakers: 'Bookmakers · best odds', archived: 'Archived · tipsters',
     import: 'Import · bet slips', staged: 'Staged · ready to confirm',
   }
   const setTitle = (p) => { const h = document.getElementById('cs-h1'); if (h && TITLES[p]) h.textContent = TITLES[p] }
