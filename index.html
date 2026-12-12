@@ -8859,7 +8859,8 @@ window.mbkOn = function(id) {
   const parts = splitBookmakers(b.bookmaker)
   const units = b.units != null ? Number(b.units) : (b.stake_cop > 0 ? Math.round(b.stake_cop / UNIT_COP * 10000) / 10000 : null)
   const odds = b.odds > 0 ? Number(b.odds) : null
-  const lines = [{ book: parts.book1, odds, units }]
+  // MBK DEFAULTS (2026-12-12): an empty card opens with RushBet on line 1, so the next line added is Bwin.
+  const lines = [{ book: parts.book1 || BOOKMAKERS[0], odds, units }]
   if (parts.book2 && parts.book2 !== parts.book1) lines.push({ book: parts.book2, odds, units: null })
   mbkSave(b, lines)
   mbkRerender()
